@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: referralbridge-app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/referralbridge
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres123
+      JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      JWT_EXPIRATION: 86400000
+      JWT_REFRESH_EXPIRATION: 604800000
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      MAIL_USERNAME: test
+      MAIL_PASSWORD: test
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - referralbridge-network
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: referralbridge-postgres
+    environment:
+      POSTGRES_DB: referralbridge
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - referralbridge-network
+    restart: unless-stopped
+
+  # MailHog - catches all emails locally, view at http://localhost:8025
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: referralbridge-mailhog
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    networks:
+      - referralbridge-network
+
+volumes:
+  postgres-data:
+
+networks:
+  referralbridge-network:
+    driver: bridge
